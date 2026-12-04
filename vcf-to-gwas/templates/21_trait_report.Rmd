@@ -85,6 +85,22 @@ embed_img <- function(f, cap, width = 1000) {
 fmtp <- function(x) ifelse(x < 1e-300, "0", formatC(x, format = "e", digits = 2))
 num  <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
 
+## gene annotation fallback: Preferred_name covers only ~2% of genes,
+## so fall back to the eggNOG free-text description, then to the Pfam domain
+anno_txt <- function(pn, desc, pfam) {
+  n <- length(pn); out <- rep("未注释", n)
+  ok <- !is.na(pn) & nzchar(pn) & pn != "-"
+  ok[is.na(ok)] <- FALSE
+  out[ok] <- pn[ok]
+  d2 <- !ok & !is.na(desc) & nzchar(desc) & desc != "-"
+  d2[is.na(d2)] <- FALSE
+  out[d2] <- substr(desc[d2], 1, 70)
+  p2 <- !ok & !d2 & !is.na(pfam) & nzchar(pfam) & pfam != "-"
+  p2[is.na(p2)] <- FALSE
+  out[p2] <- sub(";.*$", "", pfam[p2])
+  out
+}
+
 CAT <- if (PREFIX == "vee") "维生素 E 组分" else if (TR == "oil_g100g") "含油量" else
   if (TR == "protein_g100g") "蛋白质含量" else if (TR == "seed_weight_g") "千粒重" else "脂肪酸组分"
 
@@ -281,7 +297,7 @@ LOD 最高的 20 个 QTN 见表 6。
 ```{r tab6}
 t6 <- q20[1:20, .(基因 = gene_id, 染色体 = chr, 位置 = sprintf("%.2f", pos/1e6),
                   LOD = sprintf("%.2f", lod), 显著性 = significance,
-                  功能注释 = fifelse(is.na(Preferred_name) | Preferred_name == "-", "—", Preferred_name))]
+                  功能注释 = anno_txt(Preferred_name, `eggNOG free text description`, Pfam))]
 setnames(t6, c("基因", "染色体", "位置 (Mb)", "LOD", "显著性", "功能注释"))
 kable(t6, caption = "表 6　LOD 最高的 20 个 QTN", format = "html", row.names = FALSE)
 ```
@@ -320,7 +336,7 @@ embed_img("f5_locus_zoom.png", sprintf("图 5　%s 主峰区域关联图（%s %.
 
 ```{r tab7}
 t7 <- cand[, .(基因 = gene_id, 区间 = sprintf("%.3f–%.3f", start/1e6, end/1e6),
-               功能注释 = fifelse(is.na(Preferred_name) | Preferred_name == "-", "未注释", Preferred_name),
+               功能注释 = anno_txt(Preferred_name, `eggNOG free text description`, Pfam),
                EC = fifelse(is.na(EC) | EC == "-", "—", EC),
                拟南芥同源 = fifelse(is.na(A.thaliana) | A.thaliana == "-", "—", sub(" .*$", "", A.thaliana)),
                `QTN数` = n_qtn, `最高LOD` = sprintf("%.2f", max_lod))]
@@ -632,10 +648,12 @@ kable(t16, caption = "表 16　交付文件清单", format = "html", row.names =
 ```{r tab16}
 t17 <- qall[, .(基因 = gene_id, 染色体 = chr, 位置 = sprintf("%.3f", pos/1e6),
                 标记 = marker, LOD = sprintf("%.2f", lod), 显著性 = significance,
-                功能注释 = fifelse(is.na(Preferred_name) | Preferred_name == "-", "—", Preferred_name))]
+                功能注释 = anno_txt(Preferred_name, `eggNOG free text description`, Pfam))]
 kable(t17, caption = sprintf("表 17　全部 %d 个 QTN 及其注释", nrow(qall)), format = "html", row.names = FALSE)
 ```
 
 **表 17 解读。** 全部 QTN 的完整列表，含注释，便于按染色体或功能自行筛选。正文表 6 只列 LOD 最高的 20 个。
+
+**关于“功能注释”这一列。** 注释按三级回退显示：优先 eggNOG 的 Preferred_name（简称基因名），没有时用 eggNOG 自由文本描述，再没有时用 Pfam 结构域名。这一点必须说明——本项目注释表中 **只有 1,170 / 60,006（1.9%）个基因分配了 Preferred_name**，因为该字段只给有明确直系同源命名（多为 Swiss-Prot 审编）的基因；而**至少有一种功能证据的基因占 90.4%**（eggNOG 描述 84.1%、NR 90.7%、拟南芥同源 78.4%、Pfam 76.6%、GO 41.9%）。如果只显示 Preferred_name，绝大多数基因会显示为“—”，看起来像“没注释”，实际是“没有简称”。
 
 说明：报告中的“QTN”指 Fast3VmrMLM 多位点模型检出的显著/提示性位点；SIG 与 SUG 的划分依据 Bonferroni 阈值（LOD = 7.7）；图中数字与表内数字由同一套脚本生成，重跑即可复现。
