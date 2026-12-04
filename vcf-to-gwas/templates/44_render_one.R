@@ -14,6 +14,7 @@ out <- sprintf("元宝枫_%s_单性状GWAS分析报告_%s.html", safe(cn), forma
 ok <- tryCatch({
   render(file.path(W, "report/21_trait_report_v2.Rmd"), output_file = out,
          output_dir = file.path(W, "report"),
+         intermediates_dir = tempdir(), knit_root_dir = W,
          params = list(prefix = p, trait = tr, cn = cn),
          envir = new.env(parent = globalenv()), quiet = TRUE)
   TRUE
