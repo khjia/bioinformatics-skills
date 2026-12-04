@@ -365,7 +365,7 @@ kable(t7, caption = "表 7　主峰窗口内 QTN 最集中的候选基因", form
 embed_img("f6_qtn_region.png", sprintf("图 6　%s 主峰窗口内 QTN 的 LOD 分布。竖线高度为各 QTN 的 LOD，颜色区分 SIG（深红）与 SUG（橙色），灰色虚线为 LOD 7.7；横轴为窗口内物理位置。", CN), 900)
 ```
 
-```{r tab8}
+```{r tab8, results='asis'}
 t8g <- ngene[, .(基因 = gene_id, 起止 = sprintf("%.3f–%.3f", start/1e6, end/1e6),
                  链 = fifelse(strand == "+", "正链", "负链"), `与锚点距离(kb)` = sprintf("%.0f", dist_kb),
                  功能注释 = fun, EC = fifelse(is.na(EC) | EC == "-", "—", EC),
