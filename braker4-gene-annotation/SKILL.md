@@ -65,7 +65,7 @@ Why these settings:
 - **Sequential, never parallel.** Each sample retrains AUGUSTUS and peaks well above 100 GB RAM; 48 cores leaves the shared server usable. On a shared machine check load and free memory before starting and size `--cores` to what is actually idle.
 - **`-B /tmp`** — the container needs a writable tmp; mount the host's, and point `tmp_dir` at a roomy volume, not a small root partition.
 - **`augustus_config_path` must be a writable copy** inside the run dir; retraining writes new parameter files there and the in-container config is read-only.
-- `skip_busco = 1` in `config.ini`: BUSCO is run afterwards on the filtered set (Step 6), not inside the workflow.
+- `skip_busco = 1` in `config.ini`: BUSCO is run afterwards on the filtered set (Step 7), not inside the workflow.
 - Per-sample AUGUSTUS retraining (`--species=<sample>`) is what makes results differ between assemblies even with identical software and parameters — do not "fix" that by sharing one species across samples.
 
 Output land in `run_dir/output/<SAMPLE>/`:
@@ -91,12 +91,12 @@ python3 final/<SAMPLE>/bin/filter_and_rename_braker.py \
   --filter-report final/<SAMPLE>/04.filter/orf_filter_report.tsv
 ```
 
+Before copying, confirm the scripts kept LF endings (`file x.py` must not say "CRLF") — a Windows edit makes every bash script fail on line 1 on the server.
+
 Two filters, applied to every transcript:
 
 1. **Complete ORF** — first CDS phase 0, `len(CDS) % 3 == 0`, ACGT only, `ATG` start, terminal stop, no internal stop, no `X`, ≥ 50 aa. Failing models are recorded with their reason (`nonzero_phase`, `frame`, `ambiguous_base`, `no_start`, `internal_stop`, `no_stop`, `too_short`).
 2. **Repeat-derived single-exon false positive** (`repeat_single_exon_zero_ev`) — exactly one CDS exon **and** ≥ 50% of the CDS soft-masked **and** no extrinsic support at all: `pct_exons_sup_any == 0`, no supported intron, no 5′ or 3′ UTR. A single-exon model with zero evidence inside a repeat array is an artifact, not a gene; a single-exon model with any RNA-seq/protein support is kept.
-
-Before copying, confirm the scripts kept LF endings (`file x.py` must not say "CRLF") — a Windows edit makes every bash script fail on line 1 on the server.
 
 Both thresholds are deliberate: 50 aa removes fragments without touching short real proteins, and 0.50 keeps partly-masked genuine loci while catching the degenerate copies that repeat arrays generate. On WHG003_B this removes 2,102 models; every sample reports its own counts.
 
