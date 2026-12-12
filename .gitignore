@@ -33,3 +33,6 @@ __pycache__/
 !/plant-functional-annotation/
 !/braker4-gene-annotation/
 !/.gitattributes
+!/genome-circos/
+/genome-circos/demo-data/
+/genome-circos/demo-output/

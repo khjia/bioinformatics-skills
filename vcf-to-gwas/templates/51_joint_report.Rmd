@@ -28,6 +28,26 @@ embed <- function(f, cap, width = 1000) {
               knitr::image_uri(p), width, cap))
 }
 fk <- function(p) ifelse(is.na(p), "—", ifelse(p < 1e-4, formatC(p, format = "e", digits = 1), sprintf("%.3f", p)))
+SLIMF <- file.path(data_dir, "gene_annotation_slim.tsv")
+has_slim <- file.exists(SLIMF)
+if (has_slim) slim <- fread(SLIMF)
+add_anno <- function(dt, id = "gene_id") {
+  if (!has_slim || !nrow(dt)) return(dt)
+  s <- copy(slim); setnames(s, "gene", id)
+  cols <- setdiff(names(s), id)
+  dt[s, on = id, (cols) := mget(paste0("i.", cols))]
+  dt[]
+}
+anno_txt <- function(pn, desc, pfam) {
+  n <- length(pn); out <- rep("未注释", n)
+  ok <- !is.na(pn) & nzchar(pn) & pn != "-"; ok[is.na(ok)] <- FALSE
+  out[ok] <- pn[ok]
+  d2 <- !ok & !is.na(desc) & nzchar(desc) & desc != "-"; d2[is.na(d2)] <- FALSE
+  out[d2] <- substr(desc[d2], 1, 70)
+  p2 <- !ok & !d2 & !is.na(pfam) & nzchar(pfam) & pfam != "-"; p2[is.na(p2)] <- FALSE
+  out[p2] <- sub(";.*$", "", pfam[p2])
+  out
+}
 
 cor_t   <- rd("tab_cor.tsv")
 qs      <- rd("tab_qtl_summary.tsv")
@@ -164,11 +184,12 @@ embed("j5_top_genes.png", "图 4　多效性最强的 20 个基因。横轴为�
 ```
 
 ```{r tab5}
-t5 <- sg[n_traits >= 2][1:20, .(基因 = gene_id, 涉及性状数 = n_traits,
+t5 <- add_anno(copy(sg[n_traits >= 2][1:20]))[, .(基因 = gene_id, 涉及性状数 = n_traits,
                                性状 = traits, 关联QTN数 = n_qtn,
                                最高LOD = sprintf("%.1f", max_lod),
-                               功能注释 = fifelse(is.na(Preferred_name) | Preferred_name %in% c("-", "—"),
-                                                  "未注释", Preferred_name))]
+                               功能注释 = anno_main,
+                               EC = fifelse(is.na(ec) | ec == "", "—", ec),
+                               结构域 = fifelse(is.na(pfam), "—", pfam))]
 kable(t5, caption = "表 5　被 ≥ 2 个性状共享的前 20 个基因", format = "html", row.names = FALSE)
 ```
 
@@ -247,10 +268,11 @@ kable(t9, caption = "表 9　脂肪酸性状之间最强的 12 对相关", forma
 
 ```{r tab10}
 fa_genes <- sg[n_traits >= 2 & grepl("^fa_", traits) & !grepl("vee_|protein|oil_|seed_", traits)][1:15]
-t10 <- fa_genes[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
+t10 <- add_anno(copy(fa_genes))[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
                     最高LOD = sprintf("%.1f", max_lod),
-                    功能注释 = fifelse(is.na(Preferred_name) | Preferred_name %in% c("-", "—"),
-                                       "未注释", Preferred_name))]
+                    功能注释 = anno_main,
+                    EC = fifelse(is.na(ec) | ec == "", "—", ec),
+                    结构域 = fifelse(is.na(pfam), "—", pfam))]
 kable(t10, caption = "表 10　只在脂肪酸性状之间共享的前 15 个基因", format = "html", row.names = FALSE)
 ```
 
@@ -281,10 +303,11 @@ kable(t11, caption = "表 11　维生素 E 组分之间的相关", format = "htm
 
 ```{r tab12}
 vee_genes <- sg[n_traits >= 2 & grepl("vee_", traits)][1:min(10, .N)]
-t12 <- vee_genes[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
+t12 <- add_anno(copy(vee_genes))[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
                      最高LOD = sprintf("%.1f", max_lod),
-                     功能注释 = fifelse(is.na(Preferred_name) | Preferred_name %in% c("-", "—"),
-                                        "未注释", Preferred_name))]
+                     功能注释 = anno_main,
+                     EC = fifelse(is.na(ec) | ec == "", "—", ec),
+                     结构域 = fifelse(is.na(pfam), "—", pfam))]
 kable(t12, caption = "表 12　与维生素 E 性状共享的基因", format = "html", row.names = FALSE)
 ```
 
@@ -311,10 +334,11 @@ kable(t13, caption = "表 13　品质性状与其他性状的相关", format = "
 
 ```{r tab14}
 q_genes <- sg[n_traits >= 2 & grepl("oil_g100g|protein_g100g|seed_weight_g", traits)][1:min(12, .N)]
-t14 <- q_genes[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
+t14 <- add_anno(copy(q_genes))[, .(基因 = gene_id, 涉及性状数 = n_traits, 性状 = traits,
                    最高LOD = sprintf("%.1f", max_lod),
-                   功能注释 = fifelse(is.na(Preferred_name) | Preferred_name %in% c("-", "—"),
-                                      "未注释", Preferred_name))]
+                   功能注释 = anno_main,
+                   EC = fifelse(is.na(ec) | ec == "", "—", ec),
+                   结构域 = fifelse(is.na(pfam), "—", pfam))]
 kable(t14, caption = "表 14　与品质性状共享的基因", format = "html", row.names = FALSE)
 ```
 
