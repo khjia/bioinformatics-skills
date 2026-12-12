@@ -158,3 +158,33 @@ plant-functional-annotation/
 ├── README.md
 └── scripts/select_best_diamond_hits.py
 ```
+
+### [`braker4-gene-annotation`](braker4-gene-annotation/SKILL.md) — 植物基因组结构注释（BRAKER4 主线流程）
+
+软屏蔽基因组 + RNA-seq BAM + 蛋白证据 → BRAKER4（GeneMark-ETP + 按样本重训的 AUGUSTUS + TSEBRA，
+Apptainer/Snakemake 顺序执行）→ 完整 ORF 过滤 + 重复区假单外显子过滤 → 按位置改名为
+`Fc003b01G0000100` → gffread 提取 CDS/蛋白/转录本 → 独立 ORF 审计 → BUSCO 双评估。
+
+```
+braker4-gene-annotation/
+├── SKILL.md                     # 主文档：输入、7 步、阈值理由、实测结果表 + Citations
+├── README_zh.md                 # 中文速查
+├── scripts/
+│   ├── preflight.py             # 跑前检查：文件、BAM 索引、软屏蔽比例、序列一致性
+│   ├── filter_and_rename_braker.py  # 两道过滤 + 改名，一趟完成
+│   ├── audit_fasta.py           # CDS 翻译 vs 蛋白 FASTA 的独立审计
+│   └── check_annotation.py      # 成品校验：命名、编号连续、父子关系、ID 表一致
+├── templates/
+│   ├── config.ini / samples.csv.example
+│   ├── run_braker_sequential.sh # 逐样本顺序跑（含续跑与蛋白库校验）
+│   └── postprocess.sh           # 等完成 → 过滤 → 取序列 → 审计 → BUSCO，可后台挂
+└── references/pitfalls.md       # 14 条实测坑点 + 交付前自检表
+```
+
+核心要点（详见 SKILL.md）：
+- **BRAKER 原始输出不是成品**：不过滤直接交付会因重复区假单外显子大幅虚增基因数
+- **先过滤再改名**：否则编号出现空洞，`1..N` 连续性破坏
+- 软屏蔽只改大小写，`probNinCoding` 是罚分不是阻断 —— 所以重复区过滤必须存在
+- 同软件同版本不同基因组基因数仍会差几千，原因是**按样本重训 AUGUSTUS** + 组装重复区长短不同
+- gffread 不输出终止密码子且 `-S` 不改这一点，蛋白审计必须换成 CDS 翻译
+- `GeneMark-ETP/etp_data/` 会复制整套 BAM（四套约 1.7 TB），出结果后必须清理

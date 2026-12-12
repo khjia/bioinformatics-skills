@@ -31,3 +31,5 @@ __pycache__/
 !/analysis-report/
 !/omics-report-writing/
 !/plant-functional-annotation/
+!/braker4-gene-annotation/
+!/.gitattributes
