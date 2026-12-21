@@ -1,0 +1,2 @@
+sample_name,genome,genome_masked,protein_fasta,bam_files,fastq_r1,fastq_r2,sra_ids,varus_genus,varus_species,isoseq_bam,isoseq_fastq,busco_lineage,reference_gtf
+WHG003_B,/data/assembly/WHG003_B.genome.fa,/data/assembly/WHG003_B.softmasked.fa,/db/orthodb/v13/Viridiplantae.v13.fa,/data/rnaseq/bam/SRR000001.sorted.bam:/data/rnaseq/bam/SRR000002.sorted.bam,,,SRR000001:SRR000002,,,/data/rnaseq/isoseq/WHG003_B.hifi.bam,,embryophyta_odb12.2,

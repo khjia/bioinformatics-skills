@@ -30,8 +30,7 @@ __pycache__/
 !/togcn/
 !/analysis-report/
 !/omics-report-writing/
-!/plant-functional-annotation/
-!/braker4-gene-annotation/
+!/plant-genome-annotation/
 !/.gitattributes
 !/genome-circos/
 /genome-circos/demo-data/
