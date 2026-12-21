@@ -152,43 +152,43 @@ analysis-report/
 - 解读回答三件事：数字说明什么、能推出什么、有什么保留；不许拿后文结论倒推
 - 交付前跑自检清单：正文数字与表一致、每图有编号与引用、无服务器路径与账号
 
-### [`plant-functional-annotation`](plant-functional-annotation/SKILL.md) — 植物蛋白编码基因功能注释
+### [`plant-genome-annotation`](plant-genome-annotation/SKILL.md) — 植物基因组全流程注释（EDTA-mod → BRAKER4 → 多证据过滤 → 功能注释）
 
-对每基因代表蛋白运行 eggNOG-mapper、DIAMOND 同源搜索和 InterProScan 保守结构域分析，保留原始 ID 与证据来源，并按方法汇总 GO、KEGG 和覆盖率。
-
-```
-plant-functional-annotation/
-├── SKILL.md
-├── README.md
-└── scripts/select_best_diamond_hits.py
-```
-
-### [`braker4-gene-annotation`](braker4-gene-annotation/SKILL.md) — 植物基因组结构注释（BRAKER4 主线流程）
-
-软屏蔽基因组 + RNA-seq BAM + 蛋白证据 → BRAKER4（GeneMark-ETP + 按样本重训的 AUGUSTUS + TSEBRA，
-Apptainer/Snakemake 顺序执行）→ 完整 ORF 过滤 + 重复区假单外显子过滤 → 按位置改名为
-`Fc003b01G0000100` → gffread 提取 CDS/蛋白/转录本 → 独立 ORF 审计 → BUSCO 双评估。
+整合原 `braker4-gene-annotation` 与 `plant-functional-annotation`，覆盖从组装到功能注释的完整流程：
+EDTA-mod（+ TEtrimmer，含多机负载均衡队列）软屏蔽 → BRAKER4（GeneMark-ETP + 按样本重训 AUGUSTUS + TSEBRA + UTR）→
+多证据分层过滤（DIAMOND + Pfam-A + featureCounts，HC/LC/TE 分级、高拷贝未命名重复拦截、100% RNA-seq 内含子支持剪接体筛选）或快速过滤 →
+完整 ORF 硬校验（≥50 aa）与按位置标准化命名（`chr`/`Mt`/`Pt`/`Un` + `G`/`L`/`T`）→ 独立 ORF 审计 / 结构校验 / 本地 `/tmp` BUSCO 质控 →
+功能注释（eggNOG-mapper + 多库 DIAMOND + InterProScan，分列整合 GO/KEGG/结构域）。
 
 ```
-braker4-gene-annotation/
-├── SKILL.md                     # 主文档：输入、7 步、阈值理由、实测结果表 + Citations
+plant-genome-annotation/
+├── SKILL.md                     # 主文档：四阶段全流程 + 参数 + 实测基准 + Citations
 ├── README_zh.md                 # 中文速查
 ├── scripts/
-│   ├── preflight.py             # 跑前检查：文件、BAM 索引、软屏蔽比例、序列一致性
-│   ├── filter_and_rename_braker.py  # 两道过滤 + 改名，一趟完成
-│   ├── audit_fasta.py           # CDS 翻译 vs 蛋白 FASTA 的独立审计
-│   └── check_annotation.py      # 成品校验：命名、编号连续、父子关系、ID 表一致
+│   ├── softmask_from_edta.py         # 合并 EDTA 重复区间并软屏蔽基因组
+│   ├── edta_queue_worker.sh          # 多机共享 NFS 负载均衡 EDTA-mod 队列调度器
+│   ├── preflight.py                  # BRAKER4 跑前检查（软屏蔽比例、BAM 索引、序列一致）
+│   ├── run_evidence.sh               # Stage A：DIAMOND + Pfam-A + featureCounts 证据层
+│   ├── classify_tiers.py             # Stage B1：多证据 HC/LC/TE 分层 + 剪接体筛选 + 融合/拆分候选
+│   ├── filter_braker_utr.py          # Stage B2：完整 ORF 硬校验（>=50 aa）+ chr/Mt/Pt/Un 重命名
+│   ├── run_stageB.sh                 # Stage B 一键串联（分层 → 切分 → 过滤重命名 → 审计）
+│   ├── filter_and_rename_braker.py   # 快速模式一趟过滤与重命名
+│   ├── audit_fasta.py                # 独立 CDS/蛋白零缺陷 ORF 审计
+│   ├── check_annotation.py           # 成品 GFF3/ID 表/编号连续性校验
+│   ├── run_busco_qc.sh               # 本地 /tmp 蛋白 BUSCO 质控（避免 NFS 崩溃）
+│   └── select_best_diamond_hits.py   # 功能注释 DIAMOND 严格阈值最佳命中筛选
 ├── templates/
 │   ├── config.ini / samples.csv.example
-│   ├── run_braker_sequential.sh # 逐样本顺序跑（含续跑与蛋白库校验）
-│   └── postprocess.sh           # 等完成 → 过滤 → 取序列 → 审计 → BUSCO，可后台挂
-└── references/pitfalls.md       # 14 条实测坑点 + 交付前自检表
+│   ├── run_braker_sequential.sh      # 逐样本顺序跑 BRAKER4
+│   └── postprocess.sh                # 后台自动后处理封装
+└── references/
+    ├── pitfalls.md                   # 19 条实测坑点 + 交付前自检表
+    ├── config_templates.md           # EDTA-mod / 队列 / BRAKER4 配置模板
+    └── methods_template.md           # 中英文论文 Materials & Methods 模板
 ```
 
-核心要点（详见 SKILL.md）：
-- **BRAKER 原始输出不是成品**：不过滤直接交付会因重复区假单外显子大幅虚增基因数
-- **先过滤再改名**：否则编号出现空洞，`1..N` 连续性破坏
-- 软屏蔽只改大小写，`probNinCoding` 是罚分不是阻断 —— 所以重复区过滤必须存在
-- 同软件同版本不同基因组基因数仍会差几千，原因是**按样本重训 AUGUSTUS** + 组装重复区长短不同
-- gffread 不输出终止密码子且 `-S` 不改这一点，蛋白审计必须换成 CDS 翻译
-- `GeneMark-ETP/etp_data/` 会复制整套 BAM（四套约 1.7 TB），出结果后必须清理
+核心要点（详见 SKILL.md 与 pitfalls.md）：
+- **统一用 EDTA-mod + TEtrimmer**：不与 HiTE 混用；软屏蔽只改大小写，下游必须做重复区与证据过滤
+- **先过滤再改名**：保证 `1..N` 连续编号无空洞；高拷贝 `uncharacterized` 命中（>10 位点）自动拦截 rDNA/串联重复假阳性
+- **本地 `/tmp` 跑 BUSCO + 独立 CDS 翻译审计**：避免 NFS 竞争崩溃和 `gffread` 省去终止密码子带来的假阳性
+- **功能注释保留原始 ID 与原始结果**：eggNOG-mapper、多库 DIAMOND、InterProScan 分列整合，不覆盖源 GFF3/FASTA
