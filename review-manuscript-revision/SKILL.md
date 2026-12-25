@@ -40,7 +40,7 @@ C:\Users\khjia\.local\bin\python3.11.exe `
   --clean "path\to\manuscript.docx"
 ```
 
-1. **Preserve manuscript identity**: Keep the exact author list, superscript affiliation indices, corresponding-author emails, funding grants, font family (typically Times New Roman 12 pt, 1.5× line spacing, continuous line numbering), and journal citation format.
+1. **Preserve manuscript identity & formatting**: Follow the exact page, font, spacing, line-numbering, three-line table, and vector-figure specifications in [references/formatting_and_layout_spec.md](references/formatting_and_layout_spec.md). Keep the exact author list, superscript affiliation indices, corresponding-author emails, funding grants, font family (Times New Roman 12 pt + `SimSun`, 1.5× line spacing, continuous line numbering), and journal citation format.
 2. **Pre-submission self-review / Reviewer mapping**:
    - If polishing a **draft before submission**, run the **Pre-Submission "Tough Peer-Reviewer" Checklist** in [references/figure_and_reviewer_pitfalls.md](references/figure_and_reviewer_pitfalls.md) (Section 5: title-to-content balance, end-to-end case studies, empirical vs. simulation claims, denominator precision, G×G×E/debate balance, multi-omics statistical bridges, and non-overstated headings).
    - If revising after **peer review**, build an explicit mapping table linking every Reviewer Major/Minor comment to exact target section(s), paragraph(s), table(s), figure panel(s), new primary references, and quantitative metrics needed.
@@ -78,7 +78,7 @@ Consult [references/ai_tells_and_humanization.md](references/ai_tells_and_humani
 
 ## Stage 4 — True-Scale Vector Figures & Structured Quantitative Tables
 
-Follow [references/figure_and_reviewer_pitfalls.md](references/figure_and_reviewer_pitfalls.md):
+Follow [references/figure_and_reviewer_pitfalls.md](references/figure_and_reviewer_pitfalls.md) and [references/formatting_and_layout_spec.md](references/formatting_and_layout_spec.md):
 
 1. **Figures (dual vector `.pdf` + 300-DPI `.png` embedded in `.docx`)**:
    - **No top figure title** on the canvas; use bold parenthesized panel labels `(A)`, `(B)`, `(C)` at ~9.5–10 pt.
