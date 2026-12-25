@@ -31,6 +31,7 @@ __pycache__/
 !/analysis-report/
 !/omics-report-writing/
 !/plant-genome-annotation/
+!/review-manuscript-revision/
 !/.gitattributes
 !/genome-circos/
 /genome-circos/demo-data/

@@ -192,3 +192,25 @@ plant-genome-annotation/
 - **先过滤再改名**：保证 `1..N` 连续编号无空洞；高拷贝 `uncharacterized` 命中（>10 位点）自动拦截 rDNA/串联重复假阳性
 - **本地 `/tmp` 跑 BUSCO + 独立 CDS 翻译审计**：避免 NFS 竞争崩溃和 `gffread` 省去终止密码子带来的假阳性
 - **功能注释保留原始 ID 与原始结果**：eggNOG-mapper、多库 DIAMOND、InterProScan 分列整合，不覆盖源 GFF3/FASTA
+
+### [`review-manuscript-revision`](review-manuscript-revision/SKILL.md) — 学术综述写作、去 AI 味、修订模式与回稿信全流程
+
+面向植物学/基因组学英文综述（*JIPB*、*Molecular Plant*、*Plant Communications*、*New Phytologist* 等）的端到端修改与审校工作流及零依赖纯 Python OOXML 工具包：
+基线提取与体检 → Crossref API 逐篇核对文献 → 深度去 AI 味与结构重塑 → 印刷级矢量图（PDF + 300-DPI PNG）与定量三线表 → 原生 Word 修订模式（`TrackChanges`）与 `Clean` 双版本同步生成 → 逐点回稿信（`Response_to_Reviewers.docx`）与零缺陷自动化质检。
+
+```
+review-manuscript-revision/
+├── SKILL.md                               # 六阶段标准流程 + 零缺陷交付门禁
+├── scripts/
+│   ├── ooxml_track_changes_engine.py      # 原生 Word 修订模式、三线表、文献排序与回稿信引擎
+│   └── audit_docx_review.py               # 一键体检（修订一致性、文献双向匹配、图表顺序、AI 痕迹、斜体与化学式）
+└── references/
+    ├── ai_tells_and_humanization.md       # 高频 AI 句式模板、套话禁用表与句长节奏重写指南
+    └── figure_and_reviewer_pitfalls.md    # 命名/斜体/上下标规范、矢量图坑点与 10 条投稿前审稿人预审清单
+```
+
+核心要点（详见 SKILL.md 与 references）：
+- **零依赖双版本保证**：`TrackChanges.docx` 接受全部修订后文本与 `Clean.docx` 字节级一致，无嵌套修订节点
+- **投稿前“严格审稿人”预审**：覆盖文题相称性、完整案例闭环、实证 vs. 模拟边界、百分比分母、G×G×E 争鸣平衡、多组学统计整合与资源表分类
+- **AI 痕迹量化清零**：自动扫描破折号 `—`、否定排比套话、`alongside` 频次、虚浮 `-ing` 伴随尾巴与超长句
+- **回稿信防串稿**：自动校验正文共同作者名单与通讯作者星号转义
